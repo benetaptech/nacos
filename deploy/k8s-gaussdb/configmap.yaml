@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nacos-cm
+  namespace: dfmc-truck-nacos
+data:
+  # 挂载为 /home/nacos/conf/application.properties
+  # 所有敏感值均从 Secret 注入的环境变量读取，本文件不包含账号、密码或 Token。
+  application.properties: |
+    spring.sql.init.platform=gaussdb
+    spring.datasource.platform=gaussdb
+    db.num=1
+    db.url.0=jdbc:postgresql://<GAUSSDB_HOST>:<GAUSSDB_PORT>/<GAUSSDB_DB>?currentSchema=public&tcpKeepAlive=true&connectTimeout=10000&socketTimeout=30000
+    db.user.0=${DB_USER}
+    db.password.0=${DB_PASSWORD}
+    db.pool.config.driverClassName=org.postgresql.Driver
+    db.pool.config.connectionTestQuery=SELECT 1
+    db.pool.config.connectionTimeout=30000
+    db.pool.config.validationTimeout=10000
+    db.pool.config.maximumPoolSize=20
+    db.pool.config.minimumIdle=2
+
+    # 官方 docker-startup.sh 只校验鉴权 env 非空，不会映射成 -D 参数；
+    # 我们挂载的 application.properties 覆盖了镜像默认文件，因此在这里显式引用 env。
+    nacos.core.auth.enabled=true
+    nacos.core.auth.server.identity.key=${NACOS_AUTH_IDENTITY_KEY:nacos}
+    nacos.core.auth.server.identity.value=${NACOS_AUTH_IDENTITY_VALUE:nacos}
+    nacos.core.auth.plugin.nacos.token.secret.key=${NACOS_AUTH_TOKEN:}
+
+  NACOS_AUTH_ENABLE: 'true'
